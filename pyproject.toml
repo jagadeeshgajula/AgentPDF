@@ -7,6 +7,8 @@ name = "agentpdf"
 version = "0.7.1"
 description = "Offline PDF tools for a bounded local workspace, over JSON CLI and MCP stdio"
 requires-python = ">=3.12,<3.13"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/agentpdf/fonts/OFL.txt"]
 dependencies = [
     "fonttools==4.69.1",
     "mcp==2.4.0",

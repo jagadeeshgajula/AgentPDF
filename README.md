@@ -1,5 +1,7 @@
 # AgentPDF
 
+**Open source under the [MIT License](LICENSE).** Free for anyone to use, including commercially.
+
 AgentPDF is an offline-first Python 3.12 toolkit for local PDF work. A coding agent connects over MCP stdio. A JSON CLI uses the same validation, workspace policy and PDF functions. The package needs no model, hosted account, Adobe installation or Devin runtime. Your choice of MCP client determines whether prompts and results stay local.
 
 For a first agent session, [make a four-page field notebook](#try-the-four-page-field-notebook) from a short description. The example starts with an empty workspace and uses only synthetic text.
@@ -315,4 +317,6 @@ The separate direct-agent versus AgentPDF token comparison has not been measured
 
 ## Licensing and third-party notices
 
-No general reuse license has been applied to the AgentPDF project source. Public visibility is not an open-source license. Bundled fonts retain their respective licenses; see the [third-party notices](THIRD_PARTY_NOTICES.md).
+AgentPDF's original code and documentation are available under the [MIT License](LICENSE). Anyone can use, modify, and redistribute them, including commercially. Keep the copyright and license notice with copies or substantial portions.
+
+Bundled fonts and other third-party components retain their own licenses. See the [third-party notices](THIRD_PARTY_NOTICES.md) for details.
