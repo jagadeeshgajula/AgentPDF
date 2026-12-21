@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>AgentPDF</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="identity">
+      <span class="wordmark">
+        <svg aria-hidden="true" viewBox="0 0 22 24"><path d="M4 2h9l5 5v15H4z M13 2v6h5M8 12h6m-6 4h4"/></svg>
+        AgentPDF
+      </span>
+      <h1 id="name">Preview</h1>
+      <span class="save"><span id="revision"></span><span id="status" role="status">Connecting</span></span>
+    </div>
+    <nav aria-label="Page and view controls">
+      <button id="pages-toggle" aria-expanded="true" aria-controls="pages" title="Toggle page thumbnails">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="1.5"/><path d="M8 3v14M4.5 7h1m-1 3h1m-1 3h1"/></svg>
+        Pages
+      </button>
+      <div class="navigation">
+        <button id="back" aria-label="Previous page" title="Previous page (Page Up)" disabled>
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"/></svg>
+        </button>
+        <input id="number" aria-label="Page number" inputmode="numeric" maxlength="3" value="0" disabled>
+        <span aria-hidden="true">/</span><span id="total">0</span>
+        <button id="forward" aria-label="Next page" title="Next page (Page Down)" disabled>
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></svg>
+        </button>
+      </div>
+      <div class="zoom">
+        <button id="fit" aria-label="Fit width" title="Fit width" aria-pressed="true">
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 4v12M18 4v12M5 10h10M8 7l-3 3 3 3m4-6 3 3-3 3"/></svg>
+          Fit<span class="wide"> width</span>
+        </button>
+        <button id="minus" aria-label="Zoom out" title="Zoom out">
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12"/></svg>
+        </button>
+        <button id="actual" aria-label="Actual size, 100%" title="Return to 100%" aria-pressed="false">100%</button>
+        <button id="plus" aria-label="Zoom in" title="Zoom in">
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg>
+        </button>
+      </div>
+      <button id="changes-toggle" aria-expanded="true" aria-controls="changes" title="Toggle change history">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 7a7.4 7.4 0 1 1 0 6M3 3v4h4M10 6v4l3 2"/></svg>
+        Changes
+      </button>
+    </nav>
+  </header>
+  <div id="workspace">
+    <aside id="pages" aria-label="Pages">
+      <div class="rail-title"><h2>Pages</h2><span id="count"></span></div>
+      <ol id="thumbnails" aria-label="Page thumbnails"></ol>
+    </aside>
+    <main id="canvas" aria-label="Document preview" tabindex="0">
+      <div id="empty">
+        <svg aria-hidden="true" viewBox="0 0 40 48"><path d="M5 2h20l10 10v34H5z M25 2v11h10 M13 22h14m-14 6h14m-14 6h8"/></svg>
+        <h2 id="empty-title">Connecting to AgentPDF</h2>
+        <p id="hint"></p>
+      </div>
+      <div id="sheets" hidden></div>
+    </main>
+    <aside id="changes" aria-label="Changes">
+      <div class="rail-title"><h2>Changes</h2><span id="history-count"></span></div>
+      <div class="compare-controls">
+        <button id="compare" aria-pressed="false" disabled>
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1v18M7 4H2v12h5m6 0h5V4h-5"/></svg>
+          Compare with previous
+        </button>
+        <button id="jump" disabled>Jump to changed page</button>
+        <button id="removed" hidden>View removed page</button>
+        <label><input type="checkbox" id="follow"> Follow changes</label>
+      </div>
+      <ol id="history" aria-label="Revision history" aria-live="off"></ol>
+    </aside>
+    <div id="failure" role="alert" hidden></div>
+  </div>
+  <p class="sr-only" aria-live="polite" id="announcement"></p>
+</body>
+</html>

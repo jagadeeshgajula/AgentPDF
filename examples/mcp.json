@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agentpdf": {
+      "command": "/absolute/path/to/AgentPDF/.venv/bin/python",
+      "args": ["-I", "-m", "agentpdf.server", "--workspace", "/absolute/path/to/work"]
+    }
+  }
+}
