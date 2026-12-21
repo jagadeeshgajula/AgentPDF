@@ -85,11 +85,11 @@ def test_cli_rejections_are_json(cli, sample, root):
     assert outside.read_bytes() == original == (root / sample).read_bytes()
 
 
-def server(root) -> Client:
+def server(root, *options) -> Client:
     return Client(
         StdioServerParameters(
             command=sys.executable,
-            args=["-m", "agentpdf.server", "--workspace", str(root)],
+            args=["-m", "agentpdf.server", "--workspace", str(root), *options],
         ),
         read_timeout_seconds=30,
     )
@@ -138,6 +138,7 @@ def test_typography_discovery_and_cli_readback(root, cli):
                     "font",
                     "font_family",
                     "font_path",
+                    "font_id",
                     "font_license",
                     "color",
                     "bold",
@@ -178,8 +179,12 @@ def test_real_stdio_mcp_all_tools_and_preview_only(root, picture):
             tools = {t.name: t for t in (await session.list_tools()).tools}
             assert set(tools) == {
                 "get_operation",
+                "list_fonts",
                 "create",
                 "inspect",
+                "inspect_elements",
+                "open_working_copy",
+                "edit_pdf_element",
                 "extract",
                 "merge",
                 "split",
@@ -207,6 +212,7 @@ def test_real_stdio_mcp_all_tools_and_preview_only(root, picture):
                 "edit_text",
                 "describe_document",
                 "extract_document",
+                "import_image",
                 "place_image",
                 "edit_image",
                 "clip_image",
@@ -220,6 +226,7 @@ def test_real_stdio_mcp_all_tools_and_preview_only(root, picture):
                 assert tool.annotations.open_world_hint is False
             assert tools["trash_preview"].annotations.read_only_hint
             assert tools["get_operation"].annotations.read_only_hint
+            assert tools["list_fonts"].annotations.read_only_hint
             assert tools["extract_document"].annotations.read_only_hint
             first, second = samples(picture)
             await call(session, "create", document=first, output="a.pdf")

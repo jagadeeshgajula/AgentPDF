@@ -1,6 +1,7 @@
 """Bounded, in-memory PDF parsing and copying. Never pass a user filename to pypdf."""
 
 import math
+import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from io import BytesIO
@@ -12,6 +13,9 @@ from .errors import Problem
 from .limits import MAX_DIMENSION, MAX_FILE, MAX_PAGES, MIB, OutputBuffer
 from .models import Dimensions, Saved
 from .workspace import Workspace
+
+# The viewer and object inspector share PDFium, which must be used serially.
+PDFIUM_LOCK = threading.Lock()
 
 
 class PlainReader(PdfReader):

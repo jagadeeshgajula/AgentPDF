@@ -1,15 +1,14 @@
 """Simple structured pages with flowing text and workspace-only raster images."""
 
-from io import BytesIO
 from typing import Annotated, Literal
 
-from PIL import Image
 from pydantic import Field
 from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen.canvas import Canvas
 
 from .errors import Problem
+from .images import decode_image
 from .limits import MAX_DIMENSION, MAX_PIXELS, OutputBuffer
 from .models import Font, Model, PathName, Request, Saved
 from .pdfio import count_pages, save
@@ -76,24 +75,6 @@ def draw_text(canvas: Canvas, block: TextBlock, y: float, available: float) -> f
         canvas.drawString(block.left_pt, y - block.size_pt, line)
         y -= block.size_pt * 1.25
     return y
-
-
-def decode_image(data: bytes, pixels_left: int) -> Image.Image:
-    # Only in-memory, decoded pixels reach ReportLab. It never receives a path or URL.
-    try:
-        with Image.open(BytesIO(data), formats=("PNG", "JPEG")) as image:
-            pixels = image.width * image.height
-            if pixels > pixels_left:
-                raise Problem("IMAGE_LIMIT", "Images exceed 12 million pixels in total.")
-            if getattr(image, "is_animated", False):
-                raise Problem("INVALID_IMAGE", "Use a single-frame PNG or JPEG.")
-            return image.convert("RGBA")
-    except Image.DecompressionBombError as exc:
-        raise Problem("IMAGE_LIMIT", "Image exceeds the pixel limit.") from exc
-    except (Problem, MemoryError):
-        raise
-    except Exception as exc:
-        raise Problem("INVALID_IMAGE", "Expected a decodable local PNG or JPEG.") from exc
 
 
 def draw_image(

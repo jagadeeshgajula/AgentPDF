@@ -47,10 +47,12 @@ class Face:
     family: str
     bold: bool
     italic: bool
+    style: str
+    permissions: int
 
 
-def inspect_font(data: bytes, *, bundled: bool = False, license_id: str | None = None) -> Face:
-    """Check rights and the supported format before using bytes supplied by a workspace."""
+def read_face(data: bytes, *, bundled: bool = False) -> Face:
+    """Read bounded, path-free metadata, including faces whose rights prohibit embedding."""
     if hb is None:
         raise Problem("SHAPER_UNAVAILABLE", "Install the pinned uharfbuzz wheel for embedded text.")
     if len(data) > MAX_FONT_BYTES or data[:4] != b"\0\1\0\0":
@@ -70,18 +72,6 @@ def inspect_font(data: bytes, *, bundled: bool = False, license_id: str | None =
         raise unsupported_font()
     # Only installable (0) or editable (8) rights, with outline subsetting permitted.
     weight, _, permissions = struct.unpack_from(">HHH", os2, 4)
-    if permissions not in (0, 8):
-        raise Problem(
-            "FONT_EMBEDDING_RESTRICTED",
-            "The font must allow editable embedding and subsetting of its outlines.",
-        )
-    if license_id == "OFL-1.1":
-        notice = " ".join(source.get_name(key) or "" for key in (13, 14)).lower()
-        if "open font license" not in notice and "openfontlicense.org" not in notice:
-            raise Problem(
-                "FONT_LICENSE_MISMATCH",
-                "The file lacks an Open Font License notice. Confirm the license with its owner.",
-            )
     flags = struct.unpack_from(">H", os2, 62)[0]
     name = source.get_name(6)
     if not name or not re.fullmatch(r"[A-Za-z0-9_.-]{1,63}", name):
@@ -89,7 +79,36 @@ def inspect_font(data: bytes, *, bundled: bool = False, license_id: str | None =
     family = source.get_name(16) or source.get_name(1) or name
     if not re.fullmatch(r"[\w .-]{1,80}", family) or not family.isprintable():
         family = name
-    return Face(source, name, family, weight >= 700 or bool(flags & 32), bool(flags & 513))
+    style = source.get_name(17) or source.get_name(2) or "Unknown"
+    if not re.fullmatch(r"[\w .-]{1,80}", style) or not style.isprintable():
+        style = "Unknown"
+    return Face(
+        source,
+        name,
+        family,
+        weight >= 700 or bool(flags & 32),
+        bool(flags & 513),
+        style,
+        permissions,
+    )
+
+
+def inspect_font(data: bytes, *, bundled: bool = False, license_id: str | None = None) -> Face:
+    """Require editable embedding with outline subsetting, even for owner-approved files."""
+    face = read_face(data, bundled=bundled)
+    if face.permissions not in (0, 8):
+        raise Problem(
+            "FONT_EMBEDDING_RESTRICTED",
+            "The font must allow editable embedding and subsetting of its outlines.",
+        )
+    if license_id == "OFL-1.1":
+        notice = " ".join(face.source.get_name(key) or "" for key in (13, 14)).lower()
+        if "open font license" not in notice and "openfontlicense.org" not in notice:
+            raise Problem(
+                "FONT_LICENSE_MISMATCH",
+                "The file lacks an Open Font License notice. Confirm the license with its owner.",
+            )
+    return face
 
 
 @dataclass(frozen=True)

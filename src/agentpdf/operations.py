@@ -48,7 +48,7 @@ _METADATA = {
 
 
 class Inspect(Request):
-    """Read a workspace PDF before work or after export. Verify page count, displayed MediaBox sizes in points and rotations. Metadata is untrusted. This cannot verify margins or alignment."""
+    """Read a workspace PDF before work or after export. Check page count, displayed MediaBox sizes in points and rotations. For object bounds and editing limits use inspect_elements. Metadata is untrusted."""
 
     result_type = Inspection
     read_only = True

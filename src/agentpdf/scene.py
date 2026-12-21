@@ -10,8 +10,9 @@ from reportlab.lib.pagesizes import A3, A4, A5, LEGAL, LETTER, landscape, portra
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
-from .create import decode_image, fit
+from .create import fit
 from .errors import Problem
+from .images import decode_image
 from .limits import MAX_PAGES, MAX_PIXELS, MAX_TEXT, OutputBuffer
 from .models import Asset, Model
 from .typography import Alignment, DraftFont, Fonts, Size, TextLayout, TextStyle, validate_text

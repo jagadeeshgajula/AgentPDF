@@ -15,8 +15,10 @@ from socketserver import TCPServer
 import pypdfium2 as pdfium
 
 from .errors import Problem
+from .inventory import WorkingCopy
 from .journal import BUILD_NAME, MAX_EVENTS, Event, Journal, journal, name
 from .limits import MIB
+from .pdfio import PDFIUM_LOCK
 from .scene import Scene
 from .workspace import Workspace
 
@@ -30,10 +32,9 @@ POLICY = (
     "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 )
 MAX_RASTER_PIXELS = 2_750_000
-PDFIUM_LOCK = threading.Lock()
 
 
-def metadata(scene: Scene) -> list[dict]:
+def metadata(scene: Scene | WorkingCopy) -> list[dict]:
     return [
         {"id": sheet.id, "key": scene.page_key(index), "w": sheet.size[0], "h": sheet.size[1]}
         for index, sheet in enumerate(scene.pages)

@@ -16,16 +16,17 @@ from mcp import MCPError, types
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 
-from .core import FILE_OPERATIONS, check_request_size, execute
+from .core import FILE_OPERATIONS, JSON_OPERATIONS, check_request_size, execute
 from .diagnostics import GetOperation, OperationId, OperationLog
 from .drafts import DESIGN, DRAFTS, IMAGES, LAYOUT, PUBLICATION
 from .errors import Problem, error_response, respond
+from .images import ImportImageUrl
 from .models import Model, TrashPreview
 from .workspace import Workspace, unsafe
 
 FILES = {**FILE_OPERATIONS, "trash_preview": TrashPreview}
 PROFILES = {
-    "all": {**FILES, **DRAFTS},
+    "all": {**FILES, **JSON_OPERATIONS},
     "files": FILES,
     "drafts": DRAFTS,
     "layout": LAYOUT,
@@ -40,7 +41,7 @@ GUIDES = {
     ),
     "agentpdf://examples/drafts": (
         "examples.md",
-        "Worked examples for margins, centered numbers, fonts, spacing, photos and blocked steps.",
+        "Worked examples for drafts, licensed faces, local and HTTPS images, existing PDF edits and blocked steps.",
     ),
 }
 
@@ -80,8 +81,12 @@ async def read_resource(context, params) -> types.ReadResourceResult:
     )
 
 
-def build_server(root: Workspace, profile: str = "all") -> Server:
+def build_server(
+    root: Workspace, profile: str = "all", *, allow_remote_images: bool = False
+) -> Server:
     tools = {**PROFILES[profile], "get_operation": GetOperation}
+    if not allow_remote_images:
+        tools.pop("import_image_url", None)
     listed = [
         types.Tool(
             name=name,
@@ -95,7 +100,7 @@ def build_server(root: Workspace, profile: str = "all") -> Server:
             annotations=types.ToolAnnotations(
                 readOnlyHint=request.read_only,
                 destructiveHint=False,
-                openWorldHint=False,
+                openWorldHint=request is ImportImageUrl,
             ),
         )
         for name, request in tools.items()
@@ -149,6 +154,8 @@ def build_server(root: Workspace, profile: str = "all") -> Server:
         instructions=(
             "Discover tools. Present one plan and output path. Wait for approval before any write. "
             "Map every requested setting explicitly. Use 72 pt per inch from the top left. "
+            "Confirm licenses before selecting catalog fonts. Use only user-approved direct HTTPS images when enabled. "
+            "For existing PDFs check inspect_elements and edit only supported IDs on an approved working copy. "
             "Check provided_fields, defaults_used and actual values. Read back the revision and IDs. "
             "On errors use get_operation with operation_id. Report Applied, Not applied and Unverified. "
             "See agentpdf://guide/workflow and agentpdf://examples/drafts. "
@@ -170,9 +177,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="agentpdf-mcp", allow_abbrev=False)
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--profile", choices=PROFILES, default="all")
+    parser.add_argument(
+        "--allow-remote-images",
+        action="store_true",
+        help="Expose the opt-in public HTTPS image importer.",
+    )
     args = parser.parse_args()
     try:
-        server = build_server(Workspace(args.workspace), args.profile)
+        server = build_server(
+            Workspace(args.workspace), args.profile, allow_remote_images=args.allow_remote_images
+        )
     except (Problem, OSError):
         print("AgentPDF requires an existing local workspace without links.", file=sys.stderr)
         return 2

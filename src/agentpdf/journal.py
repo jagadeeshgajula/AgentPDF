@@ -12,6 +12,7 @@ from uuid import uuid4
 from pydantic import Field, TypeAdapter, ValidationError
 
 from .errors import Problem
+from .inventory import WorkingCopy
 from .limits import MAX_FILE, MAX_PAGES, MIB
 from .models import Asset, Model
 from .scene import Build, PageId, PageNumber, Scene
@@ -21,6 +22,7 @@ MAX_EVENTS = 512
 MAX_SCENE = MIB
 MAX_BUILD = 128 * MIB
 BUILD_NAME = TypeAdapter(Build)
+DOCUMENT = TypeAdapter(Scene | WorkingCopy)
 
 
 class Event(Model):
@@ -113,10 +115,16 @@ class Assets:
     pending: bytes | None = None
 
     def add(self, path: str, *, limit: int = MAX_FILE) -> Asset:
+        return self.add_bytes(self.workspace.read(path, limit=limit))
+
+    def add_bytes(self, data: bytes) -> Asset:
+        """Stage one validated, already budgeted input inside the atomic revision."""
         if self.pending is not None:
             raise Problem("INPUT_LIMIT", "Only one asset can be imported per edit.")
-        self.pending = self.workspace.read(path, limit=limit)
-        return Asset(snapshot=self.snapshot, sha256=digest(self.pending))
+        if len(data) > MAX_FILE:
+            raise Problem("FILE_LIMIT", "Asset exceeds 16 MiB.")
+        self.pending = data
+        return Asset(snapshot=self.snapshot, sha256=digest(data))
 
     def read(self, asset: Asset) -> bytes:
         if asset.snapshot == self.snapshot and self.pending is not None:
@@ -162,7 +170,7 @@ class Journal:
             raise invalid()
         return result
 
-    def scene(self, event: Event) -> Scene:
+    def scene(self, event: Event) -> Scene | WorkingCopy:
         if not event.snapshot:
             raise Problem("NO_DOCUMENT", "Start this build with new_document first.")
         with self.directory.child(entry(event.snapshot)) as source:
@@ -170,7 +178,7 @@ class Journal:
         if digest(data) != event.scene_sha256:
             raise invalid()
         try:
-            result = Scene.model_validate_json(data)
+            result = DOCUMENT.validate_json(data)
         except ValidationError as exc:
             raise invalid() from exc
         if result.build != self.build or result.revision != event.revision:
@@ -191,7 +199,7 @@ class Journal:
         pages: list[int],
         page_ids: list[str],
         *,
-        scene: Scene | None = None,
+        scene: Scene | WorkingCopy | None = None,
         pdf: bytes | None = None,
         asset: bytes | None = None,
         error: str | None = None,

@@ -22,3 +22,4 @@ jobs:
       - run: python -m ruff format --check src tests examples
       - run: python -m pytest -v
       - run: python examples/demo.py demo-workspace
+      - run: python examples/working_copy.py working-copy-demo

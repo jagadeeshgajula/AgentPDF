@@ -14,7 +14,7 @@ from reportlab.pdfgen.canvas import Canvas
 from .create import fit, printable
 from .errors import Problem
 from .fontpdf import Cluster, EmbeddedFont, Face, inspect_font
-from .models import Asset, Font, Model
+from .models import Asset, Font, FontId, Model
 
 Size = Annotated[float, Field(ge=6, le=144)]
 Alignment = Literal["left", "center", "right"]
@@ -64,6 +64,7 @@ class TextStyle(Model):
     font: str = Field(pattern=r"^[A-Za-z0-9_.-]{1,63}$")
     font_family: str = Field(default="", max_length=80)
     font_asset: Asset | None = None
+    font_id: FontId | None = None
     font_license: FontLicense | None = None
     size_pt: Size
     bold: bool = False
@@ -85,6 +86,7 @@ class TextStyle(Model):
                 self.bold = position in (1, 3)
                 self.italic = position >= 2
                 self.font_asset = None
+                self.font_id = None
                 self.font_license = None
                 return
         raise ValueError("Unknown draft face.")
@@ -97,6 +99,10 @@ class TextStyle(Model):
 
     @model_validator(mode="after")
     def validate_style(self):
+        if self.font_id and (
+            self.font_asset is None or self.font_id.partition("-")[2] != self.font_asset.sha256
+        ):
+            raise ValueError("The catalog ID must match the saved font.")
         if (self.font_asset is None) != (self.font_license is None):
             raise ValueError("A custom face requires a license declaration.")
         if not self.font_family and self.font_asset is None:
@@ -146,6 +152,8 @@ class Fonts:
         font = self.faces[asset.sha256]
         if style.font != font.name or style.font_family != font.face.family:
             raise Problem("INVALID_BUILD", "The saved font does not match its asset.")
+        if style.font_id and (style.bold, style.italic) != (font.face.bold, font.face.italic):
+            raise Problem("FONT_STYLE_UNAVAILABLE", "Select the exact style ID from list_fonts.")
         if (font.face.bold and not style.bold) or (font.face.italic and not style.italic):
             raise Problem("FONT_STYLE_UNAVAILABLE", "Select a matching regular font file.")
         return font
@@ -198,10 +206,15 @@ class TextLayout:
         spacing = style.char_spacing_pt
         telugu = "\u0c00" <= text[0] <= "\u0c7f"
         font = self.primary
-        if telugu and (
-            font is None
-            or any(
-                c not in "\u200c\u200d" and not font.font.get_nominal_glyph(ord(c)) for c in text
+        if (
+            telugu
+            and not style.font_id
+            and (
+                font is None
+                or any(
+                    c not in "\u200c\u200d" and not font.font.get_nominal_glyph(ord(c))
+                    for c in text
+                )
             )
         ):
             font = self.fonts.telugu(style.bold)

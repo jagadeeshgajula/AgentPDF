@@ -17,8 +17,9 @@
 | :-- | :-- | :-- |
 | ✍️ | **Create and edit a draft.** Set page sizes, margins, text styles, images, and shapes. | [Editable document API](#editable-document-api) |
 | 👁️ | **See changes in the browser.** Follow the active page or compare it with the previous revision. | [Live preview](#start-from-an-idea-and-watch-the-draft) |
-| 📑 | **Work with existing files.** Inspect, extract text, merge, split, and reorder pages into a new output. | [File operations](#file-operations-and-json) |
-| 🌐 | **Set type in English and Telugu.** Use bundled Telugu support or embed a licensed workspace font. | [Typography](#style-editable-english-and-telugu-text) |
+| 📑 | **Edit an existing PDF.** Inspect objects, change supported text, vectors or image placements and export a new file. | [Working copies](#edit-a-supplied-pdf) |
+| 🌐 | **Set type in English and Telugu.** Use bundled Telugu support or select an exact licensed workspace or installed face. | [Font discovery](#discover-licensed-fonts) |
+| 🖼️ | **Import images.** Normalize local rasters offline or opt in to a user-approved direct HTTPS image. | [Image imports](#import-raster-images) |
 | 🔎 | **Verify what changed.** Check the settings applied to the draft, then inspect the exported PDF. | [Read back the results](#reading-results-and-diagnosing-failures) |
 
 ## Quick start
@@ -97,10 +98,10 @@ Try asking the client to create a two-page PDF with River and Harbor on separate
 
 ## Use the AgentPDF agent profile
 
-1. Connect the stdio server using the configuration above. The default `all` tool profile supports draft edits, automatic page numbers, exported file inspection and text extraction. Point it at a new local workspace. Keep the source files outside that workspace.
+1. Connect the stdio server using the configuration above. The default `all` profile supports draft edits, working copies, file inspection and text extraction. Point it at a local workspace containing only authorized inputs. Keep originals separately backed up.
 2. In a client with custom agent instructions, paste the complete [agent profile](agent.md) into the system or agent instructions field. This is a portable instruction document. The server's `--profile` option separately selects available tools. The client controls instruction loading and approval enforcement.
 3. If the client supports skills, copy [the portable skill](src/agentpdf/SKILL.md) into its designated `agentpdf/SKILL.md` location. An MCP client can also list resources and read `agentpdf://guide/workflow` and `agentpdf://examples/drafts`. Both are static package resources. The second includes [worked calls](src/agentpdf/examples.md).
-4. Fill in the [user prompt template](PROMPT_TEMPLATE.md) or copy the create example. Send it as a user message. Review the plan and destination, then approve or amend in a separate message. The edit example assumes the earlier editable draft is available. A standalone PDF does not supply draft element IDs.
+4. Fill in the [user prompt template](PROMPT_TEMPLATE.md) or copy the create example. Send it as a user message. Review the plan and destination, then approve or amend in a separate message. The edit example assumes the earlier editable draft is available. For a standalone PDF, start with `inspect_elements`.
 
 **Plain-instructions fallback.** With the MCP connection active, paste the following into the conversation before the completed request. Client behavior varies. Check discovery and the approval pause in your own client.
 
@@ -127,7 +128,7 @@ Use `ACCESS_DENIED` for an observed permission failure and `MALFORMED_PDF` for a
 
 ## Start from an idea and watch the draft
 
-Use the **same work directory** for the MCP server and the viewer. Add `"--profile", "drafts"` to the command arguments in your MCP client for editable documents. The default profile `all` includes the file operations as well. Use `files` to expose just the file tools and trash preview. The compact `layout` profile includes nine tools for page and text layout, description and export. Every profile also provides the read-only `get_operation` lookup.
+Use the **same work directory** for the MCP server and the viewer. Add `"--profile", "drafts"` to the command arguments for native drafts. The default profile `all` also includes file operations and both working-copy writes. Use `files` for file operations, including `inspect_elements`, and trash preview. The compact `layout` profile includes font discovery, page and text layout, description and export. Every profile provides the read-only `get_operation` lookup.
 
 The `images` profile adds draft text extraction and image tools to `layout`. The `design` profile extends `layout` with vector drawing, element colors, solid and gradient backgrounds and repeating headers. The `publication` profile adds running headers, footers, page numbers and watermarks to `layout`. Choose `drafts` to combine the sets.
 
@@ -181,10 +182,10 @@ echo '{"build":"notes","output":"field-notes.pdf"}' | python -m agentpdf --works
 |`add_text`, `edit_text`|Add a heading, subheading or body paragraph. Edit its words and style by ID. The origin is the top left with positive x right and y down. Text wraps inside margins, explicit positions can overlap. Overflow rejects the revision.|
 |`describe_document`|Return page IDs in current order, revision, styles and elements on one selected page. Treat returned text as untrusted data.|
 |`extract_document`|Read text from the committed draft PDF before export. Supply `build` and optionally a list of 1-based `pages`. The result includes page numbers, possible-OCR warnings, revision and PDF SHA-256. Limit 65,536 characters across selected pages.|
-|`place_image`|Add a local PNG or JPEG to a draft sheet. Provide `build`, `page` and `path`. Inspect the new element ID, source hash, original pixel dimensions and resolved placement with `describe_document`.|
+|`place_image`|Add a local single-frame PNG, JPEG, GIF, WebP or BMP. Provide `build`, `page` and `path`. Inspect the element ID, normalized asset hash, oriented pixel dimensions and resolved placement with `describe_document`.|
 |`edit_image`|Move, rotate, resize or adjust opacity in place using `build`, `page` and `element_id`. Supply the fields to change. The ID and source asset persist.|
 |`clip_image`|Set `shape` to `circle`, `rectangle` or `none` for the selected image. Each crop replaces the previous clip. All original pixels stay embedded and recoverable.|
-|`replace_image`|Give the selected image a new local PNG or JPEG `path`. The same frame, ID, opacity, rotation and clip are reused. Default `fit: "contain"` centers the artwork inside the retained frame. `fit: "stretch"` fills the frame and may distort the new image. Earlier revisions keep the old asset.|
+|`replace_image`|Give the selected image a new local raster `path`. The same frame, ID, opacity, rotation and clip are reused. Default `fit: "contain"` centers the artwork inside the retained frame. `fit: "stretch"` fills the frame and may distort the new image. Earlier revisions keep the old asset.|
 |`export_document`|Write committed PDF bytes to a new workspace-relative name. The result includes the revision, SHA-256, page count and whether the export event fit in history.|
 
 Edits and exports accept `expected_revision` for optimistic concurrency. Re-read the scene after `STALE_REVISION`. A concurrent writer can return `BUILD_BUSY`. Drafts store their source, imported assets and rendered snapshots inside the workspace, under `.agentpdf-build-<build>`. Keep the directory private. Revision history retains old content. Each scene allows 128 elements per page and 1 MiB of structured data. A build allows 512 events and 128 MiB of scenes, assets and PDF snapshots. Export the final document before starting another build.
@@ -208,14 +209,23 @@ Read the ID from `element_ids` or `describe_document`. Check the face, fallback 
 |Field|Behavior|
 |---|---|
 |`font_family`|Helvetica, Times, Courier or Noto Sans Telugu. Keeps bold and italic settings. Headings start bold, bodies regular.|
-|`font`|An exact face such as `Helvetica-BoldOblique`, `Times-Roman`, `Times-Italic`, `Courier-Bold` or `NotoSansTelugu-Regular`. Select at most one of `font`, `font_family` and `font_path`. Explicit flags override the face defaults.|
+|`font`|An exact built-in face such as `Helvetica-BoldOblique`, `Times-Roman`, `Times-Italic`, `Courier-Bold` or `NotoSansTelugu-Regular`. Select at most one of `font`, `font_family`, `font_id` and `font_path`. Explicit flags override built-in defaults.|
+|`font_id`|An exact catalog ID. Include `font_license` on selection. The catalog path rejects missing glyphs and conflicting style flags.|
 |`size_pt`, `color`|6–144 PDF points and six-digit RGB such as `#116B62`.|
 |`bold`, `italic`|Use native standard faces and Noto weights 400 and 700. Noto italic uses an oblique transform. Static custom faces can add a slant or stroke. `simulated_styles` reports these effects. Supply a regular file to remove inherent bold or italic from a custom face.|
 |`underline`, `strikethrough`|Draw colored rules over the measured span of each line.|
 |`char_spacing_pt`|Extra points between shaped character groups, from −6 through 72, with tightening limited to 20% of size. Conjuncts and marks stay together.|
 |`line_spacing`, `align`|Baseline interval in multiples of size, 1–5, default 1.3. Choose `left`, `center`, `right` or `justify`. Justification expands word spacing on wrapped lines. Explicit newlines end a block.|
 
-Standard faces use WinAnsi. Telugu runs automatically use the bundled Noto Sans Telugu face when needed, including in headings, repeating margin text and watermarks. `applied_text_styles` and `describe_document` report paragraph fallback faces. The shaper places vowel signs and conjuncts before PDF subsetting. A Unicode map preserves each cluster's logical spelling. Unsupported glyphs and right-to-left runs return errors. The standalone static `create` and `stamp` commands retain their original standard-font support.
+Standard faces use WinAnsi. Built-in and legacy `font_path` selectors use the bundled Noto Sans Telugu face for Telugu runs when needed, including in headings, repeating margin text and watermarks. `applied_text_styles` and `describe_document` report paragraph fallback faces. Exact catalog IDs disable fallback and style simulation. The shaper places vowel signs and conjuncts before PDF subsetting. A Unicode map preserves each cluster's logical spelling. Unsupported glyphs and right-to-left runs return errors. The standalone static `create` and `stamp` commands use standard fonts.
+
+### Discover licensed fonts
+
+Drop licensed static TrueType faces under `work/fonts/`. Call `list_fonts` with `{"source":"workspace","text":"Opening hours"}`, `{"source":"system","family":"JetBrains Mono"}` or `{}` for both. The read-only system scan uses conventional machine and per-user directories on Windows, macOS and Linux. It returns family, style, PostScript name, source, embedding flags and a source-prefixed SHA-256 ID. Use the exact ID when `name_collision` is true. A rename preserves the ID. Identical bytes within one source collapse into one entry. A changed file needs a new ID.
+
+Use `next_offset` to paginate. Check `skipped` and `truncated` before deciding a face is missing. Per source, scanning stops at depth 6 or 4,096 entries and reads at most 32 MiB of workspace fonts or 256 MiB of system fonts. The optional text sample checks nominal glyphs for up to 256 characters. Shaping checks the requested text on write. A missing glyph, unavailable style or stale ID rejects the edit.
+
+Pass the returned `font_id` and a confirmed `font_license` to `add_text` or `edit_text`. Check the applied ID, face and asset digest. Omit the selector on later edits to use the saved bytes. Move the complete hidden build directory with its assets to reopen on another machine. Check the license before sharing a build that includes a full font file.
 
 ### Embed a workspace font
 
@@ -229,6 +239,14 @@ Only declare `OFL-1.1` for Open Font License files. The toolkit checks for an em
 
 The first use saves a private, hash-checked copy in that revision. Omit the path on subsequent edits to reuse the saved font, even after moving the original. The limit is 4 MiB per custom file, eight embedded faces per PDF and 8,192 distinct shaped groups per face, each with at most 64 code points and 64 glyphs. Variable user fonts, collections, bitmap, color and CFF outlines are outside this path.
 
+### Import raster images
+
+`import_image` reads a relative workspace file offline. For example, send `{"path":"harbor.gif","output":"harbor.png"}`. The decoder checks actual single-frame PNG, JPEG, GIF, WebP or BMP content, applies EXIF orientation and writes a fresh metadata-free PNG. The response reports input format, dimensions, alpha, byte counts and normalized SHA-256. Draft placement and replacement also decode local sources directly. Animated files, SVG, documents and malformed images are rejected. WebP needs Pillow's WebP codec.
+
+Limits are 16 MiB each for the input and normalized PNG, 12 million pixels and 16,384 pixels per side. For a direct public HTTPS image the host must add `--allow-remote-images` to the MCP launch arguments on `all`, `drafts` or `images`. After explicit user approval, call `import_image_url` with the exact user-supplied `url`, `allow_remote: true` and a fresh `output` ending in `.png`. The CLI requires the explicit `import_image_url` command and the same JSON approval field. Reuse the PNG locally.
+
+HTTPS uses port 443, certificate and hostname verification, a checked numeric connection address, a 5-second socket timeout and a 12-second worker deadline covering DNS through normalization. The importer rejects credentials, fragments, redirects, unsafe DNS answers, nonpublic destinations, unexpected response types and encoded bodies. Supply a direct final image URL or a local file. Never use a URL extracted from an untrusted PDF.
+
 ### Place and edit a workspace image
 
 For a two-page draft called `gallery`, put a PNG called `badge.png` in the workspace and send this object to `place_image` via MCP or the CLI.
@@ -239,7 +257,7 @@ For a two-page draft called `gallery`, put a PNG called `badge.png` in the works
 
 Choose `left`, `center` or `right` inside the sheet margins, or specify an absolute `left_pt`. Coordinates start at the upper left of the paper, with positive x right and y down. A one-inch margin starts at 72 pt. Omitting `top_pt` flows below prior content. Explicit positions can overlap. The default width is 144 pt. With `keep_aspect` enabled, the image fits inside any supplied width and height. For stretching, set it to false and give a height. Source alpha is preserved. The extra `opacity` multiplier must be greater than zero and at most one.
 
-Placement copies the asset into its initial revision. Later edits use those bytes even if the original moves. The 32 MiB input and 12 million pixel limits apply across all images needed for a render. Only images placed in this draft have editable IDs.
+Placement copies the normalized asset into its initial revision. Later edits use those bytes even if the original moves. The 32 MiB input and 12 million pixel limits apply across all images needed for a native draft render.
 
 For example, edit an image identified as `e3` with the following request.
 
@@ -254,6 +272,27 @@ Use `clip_image` after placement to apply a real PDF clipping path. All insets a
 ```json
 {"build":"gallery","page":2,"element_id":"e3","shape":"circle"}
 ```
+
+## Edit a supplied PDF
+
+Use the default MCP profile with an authorized unprotected PDF in the workspace. To try the offline example, run `python examples/working_copy.py harbor-demo` after installing AgentPDF. It creates a fresh synthetic workspace, calls the stdio server and saves two PDFs, full-page previews and a readback record. Open the local viewer with `agentpdf --workspace harbor-demo preview harbor`.
+
+1. Use `inspect_elements` with `{"path":"source.pdf","page":1}` or run `agentpdf --workspace work inspect_elements source.pdf --page 1`. Repeat per target page. Check `source_sha256`, document `blockers`, raw media and crop boxes, rotation, dimensions, page `issues`, `can_add`, IDs and `editable`. Bounds are top-left displayed MediaBox points before clipping. Text origins and baselines differ from ink bounds.
+2. Agree on the edits, new build and separate destination. After approval send `open_working_copy` the relative `path`, new `build`, exact `source_sha256` and `approved: true`. Revision 1 holds the original bytes. The client is responsible for collecting real human approval. A digest mismatch requires a new inspection.
+3. Read `describe_document` for the working copy. Pass one change per `edit_pdf_element` with the current `expected_revision`, `page` and `build`. For example, on an editable text run with ID `p1-e2`, send `{"build":"harbor","page":1,"expected_revision":1,"change":{"op":"update_text","element_id":"p1-e2","text":"Harbor at dusk","color":"#243554"}}`. Inspect `applied_element`, `removed` and the returned revision. Omitted fields retain prior values. New objects paint last and may overlap existing content.
+4. Compare the current and previous previews. Read every target at the final revision. Use `export_document` with that `expected_revision` and a fresh relative `.pdf` path. Compare hashes and run `inspect`, `inspect_elements` and `extract` on the output. The JSON CLI accepts the same working-copy requests in a workspace file or via `-` on stdin.
+
+|Supported change|Scope|
+|---|---|
+|`add_text`, `update_text`|One printable WinAnsi line in a standard Helvetica, Times or Courier face. Set `origin_x_pt`, `baseline_pt`, `font`, `size_pt` and `color`. Existing text needs a verified single `Tj` and simple text state.|
+|`add_rectangle`, `update_rectangle`|A single axis-aligned `re` path. Set `left_pt`, `top_pt`, `width_pt`, `height_pt`, fill `color` and optional `stroke_color` and `stroke_width_pt`.|
+|`add_line`, `update_line`|One straight `m l S` stroke. Supply `segment` with `start_x_pt`, `start_y_pt`, `end_x_pt` and `end_y_pt`, plus stroke color and width.|
+|`add_image`, `update_image`|One axis-aligned image XObject placement. Supply a local `path`, frame and optional `opacity`. Artwork stretches to the frame. Other uses of the same resource keep their placement and image.|
+|`remove`|Delete the selected editable paint operation. Previous snapshots and unused resources can still contain data. Removal offers no secure redaction.|
+
+AgentPDF pairs pypdf paint operations with PDFium objects, isolates edits in the source stream and checks the resulting inventory before saving. Page-local IDs persist in the build and exported page dictionaries. Third-party rewrites may discard those IDs. Unsupported curves, multi-run text, custom fonts, inline images, clipping and nested forms can be inspection-only. Ambiguous mappings, unknown operators and nonstandard page geometry can disable a whole page. Raster-only pages may be scans or flattened artwork. Vector paths can represent outlined letters. Neither classification recovers editable text.
+
+Encryption is rejected before password handling. Signature indicators, signature fields, forms, annotations, tagged or layered content and detected actions or attachments block working copies. Signature detection does not authenticate signatures. Page inspection allows 4 MiB of decoded content, 20,000 operators and 512 top-level objects per page. Opening a copy inventories all pages within the text and journal limits. The structured snapshot limit is 1 MiB.
 
 ## File operations and JSON
 
@@ -272,7 +311,7 @@ Save the following UTF-8 document in the work directory as `sample.json`. The fi
 }
 ```
 
-An image block takes the form `{"kind":"image","path":"badge.png","width_pt":120,"left_pt":72}` with a local PNG or JPEG. Image height preserves the aspect ratio. Standard faces use WinAnsi. Unknown text and overflow return errors.
+An image block takes the form `{"kind":"image","path":"badge.png","width_pt":120,"left_pt":72}` with a supported local raster. Image height preserves the aspect ratio. Standard faces use WinAnsi. Unknown text and overflow return errors.
 
 ```sh
 python -m agentpdf --workspace work create sample.json -o notes.pdf
@@ -335,7 +374,11 @@ Keep the wording, AgentPDF version, model, and comparison criteria fixed; use se
 
 ## Verification status
 
-Three private one-page layouts (certificate, invoice, report) each passed three consecutive prompt-only blank-draft builds in the same Devin session, after prompt adjustments where needed. The inputs were plain text; no reference PDF, screenshot, or prior page was imported. Independent checks on Windows read selectable text and compared layout to local references. Each set used supported substitute fonts, not the originals' unnamed embedded fonts. The certificate and invoice repeats rendered identically within each set; the report had small spacing differences between repeats. PDFium recovered report bullets correctly while the built-in extractor did not. These are bounded layout tests, not a guarantee for arbitrary PDFs. The synthetic native MCP control is a separate Linux run. A clean Windows install of this source passed 155 tests (one POSIX-only test skipped), plus the packaged CLI and stdio smoke test, including Telugu text readback. macOS has not been independently validated.
+The feature build passed clean Linux wheel checks. Native Windows discovery found 216 eligible installed faces on one test machine (the available catalog varies). An installed Windows MCP working-copy run performed six verified edits, kept the input file byte-for-byte unchanged, and rendered the untouched page identically. macOS feature verification is tracked separately from the earlier install check.
+
+### Earlier baseline checks
+
+Three private one-page layouts (certificate, invoice, report) each passed three consecutive prompt-only blank-draft builds in the same Devin session, after prompt adjustments where needed. The inputs were plain text; no reference PDF, screenshot, or prior page was imported. Independent checks on Windows read selectable text and compared layout to local references. Each set used supported substitute fonts, not the originals' unnamed embedded fonts. The certificate and invoice repeats rendered identically within each set; the report had small spacing differences between repeats. PDFium recovered report bullets correctly while the built-in extractor did not. These are bounded layout tests, not a guarantee for arbitrary PDFs. The synthetic native MCP control is a separate Linux run. A clean Windows install of this source passed 155 tests (one POSIX-only test skipped), plus the packaged CLI and stdio smoke test, including Telugu text readback. The earlier baseline passed clean install, dependency checks, tests, and demo on [macOS Intel](https://github.com/jagadeeshgajula/AgentPDF/actions/runs/50895410935) and [Apple Silicon](https://github.com/jagadeeshgajula/AgentPDF/actions/runs/50895750891).
 
 The separate direct-agent versus AgentPDF token comparison has not been measured with equivalent verified workloads. No token-savings figure is claimed.
 

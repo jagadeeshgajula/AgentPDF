@@ -6,8 +6,7 @@ import logging
 import sys
 from pathlib import Path
 
-from .core import OPERATIONS, execute
-from .drafts import DRAFTS
+from .core import JSON_OPERATIONS, OPERATIONS, execute
 from .errors import Problem, respond
 from .limits import MAX_REQUEST
 from .trash import restore, trash
@@ -35,7 +34,7 @@ def parser() -> Parser:
     commands = root.add_subparsers(dest="command", required=True)
     for name, operation in OPERATIONS.items():
         command = commands.add_parser(name, help=operation.__doc__, description=operation.__doc__)
-        if name in DRAFTS:
+        if name in JSON_OPERATIONS:
             command.add_argument("spec", help="Workspace-relative JSON request or - for stdin.")
             continue
         if name == "create":
@@ -56,7 +55,9 @@ def parser() -> Parser:
                 required=name in {"reorder", "remove"},
                 help="Comma-separated 1-based page numbers.",
             )
-        if name == "rotate":
+        if name == "inspect_elements":
+            command.add_argument("--page", type=int, default=1)
+        elif name == "rotate":
             command.add_argument("--degrees", type=int, required=True, choices=(90, 180, 270))
         elif name == "insert":
             command.add_argument("source", help="PDF to insert pages from.")
@@ -115,7 +116,7 @@ def run(argv: list[str] | None) -> dict:
         return restore(workspace, args["id"])
     if command == "create":
         args["document"] = read_document(workspace, args.pop("spec"))
-    elif command in DRAFTS:
+    elif command in JSON_OPERATIONS:
         args = read_document(workspace, args["spec"])
     return execute(workspace, OPERATIONS[command], args)
 

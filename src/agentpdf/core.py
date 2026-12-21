@@ -5,16 +5,19 @@ import json
 from .create import Create
 from .drafts import DRAFTS, record_failure
 from .errors import Problem, error_response
+from .inventory import InspectElements
 from .limits import MAX_REQUEST
 from .models import Request
 from .operations import Extract, Insert, Inspect, Merge, Remove, Reorder, Rotate, Split, Stamp
 from .pdfio import parser_limits
 from .review import ReviewHeading
+from .working_copy import COPY_OPERATIONS
 from .workspace import Workspace
 
 FILE_OPERATIONS: dict[str, type[Request]] = {
     "create": Create,
     "inspect": Inspect,
+    "inspect_elements": InspectElements,
     "extract": Extract,
     "merge": Merge,
     "split": Split,
@@ -25,7 +28,8 @@ FILE_OPERATIONS: dict[str, type[Request]] = {
     "stamp": Stamp,
     "review_heading": ReviewHeading,
 }
-OPERATIONS = {**FILE_OPERATIONS, **DRAFTS}
+JSON_OPERATIONS = {**DRAFTS, **COPY_OPERATIONS}
+OPERATIONS = {**FILE_OPERATIONS, **JSON_OPERATIONS}
 
 
 def check_request_size(arguments: dict) -> None:

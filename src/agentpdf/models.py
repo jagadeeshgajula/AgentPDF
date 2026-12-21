@@ -26,6 +26,7 @@ PathName = Annotated[
 Font = Literal[
     "Helvetica", "Helvetica-Bold", "Times-Roman", "Times-Bold", "Courier", "Courier-Bold"
 ]
+FontId = Annotated[str, Field(pattern=r"^(workspace|system)-[a-f0-9]{64}$")]
 
 
 class Model(BaseModel):

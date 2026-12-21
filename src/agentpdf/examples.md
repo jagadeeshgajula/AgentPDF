@@ -36,6 +36,22 @@ After reading page 2, suppose its body paragraph has ID e7. For 16 pt Times and 
 
 Verify the same ID, Times-Roman, 16 pt, 1.5 spacing, any fallback fonts and simulated styles. Use a custom file only with confirmed embedding rights. For a licensed Open Font License file, replace the family selector with `"font_path":"local.ttf","font_license":"OFL-1.1"`. Never infer permission from a filename.
 
+## Exact licensed face
+
+Place the OFL example IBM Plex Mono Regular and its notice under the authorized workspace's `fonts/` directory. Send this read-only request to `list_fonts`.
+
+```json
+{"source":"workspace","family":"IBM Plex Mono","text":"Harbor at dawn"}
+```
+
+For installed faces change `source` to `system`. Check `style`, `embedding`, `name_collision` and `missing_codepoints`. For this specific drop-in, verify the returned ID matches the following before using `add_text` on the approved draft.
+
+```json
+{"build":"journal","page":1,"text":"Harbor at dawn","font_id":"workspace-6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46","font_license":"OFL-1.1","size_pt":14}
+```
+
+Read the actual face, ID and saved asset digest. If a glyph or style is unavailable, confirm a different face. Omit the selector on later edits to retain the stored font.
+
 ## Photo placement
 
 For an authorized photo centered at a 120 pt top offset, two inches wide, call `place_image`.
@@ -45,6 +61,28 @@ For an authorized photo centered at a 120 pt top offset, two inches wide, call `
 ```
 
 Compare `applied_images[0].bounds` with the requested box. For a 612 pt sheet and 144 pt width the left edge should be 234 pt. Read the image ID before using `edit_image`.
+
+For a workspace raster, `import_image` with `{"path":"dusk.bmp","output":"dusk.png"}` makes a normalized offline copy. For a direct HTTPS link, only after the user supplies that exact link and approves the download, use the enabled `import_image_url` tool. Replace the example domain and path with the authorized URL.
+
+```json
+{"url":"https://images.example.org/garden.jpg","allow_remote":true,"output":"garden.png"}
+```
+
+Check format, dimensions and hash and place the saved PNG. A redirect requires a direct link from the user.
+
+## Supplied PDF
+
+Call `inspect_elements` with `{"path":"source.pdf","page":1}`. For each target, confirm the page geometry, supported operations, identity and editable flag. Check blockers before proposing the new working copy. With approval, call `open_working_copy` with `build` set to `harbor`, `path` set to `source.pdf`, the returned `source_sha256` and `approved` set to true. Check that the first snapshot hash matches the source.
+
+If `describe_document` identifies the title as `p1-e2` on revision 1, a single `edit_pdf_element` call can replace and restyle it.
+
+```json
+{"build":"harbor","page":1,"expected_revision":1,"change":{"op":"update_text","element_id":"p1-e2","text":"Harbor at dusk","font":"Times-Bold","color":"#382859"}}
+```
+
+Compare `applied_element` and both previews. For a rectangle use `update_rectangle` with a fill `color`, for a stroke use `update_line` with `stroke_color`, and for an image use `update_image` with the normalized local `path`. Each call needs its own current revision and target ID. Use `add_text`, `add_rectangle`, `add_line` or `add_image` with explicit positions only on a page that accepts additions. A `remove` change deletes a paint operation and offers no secure redaction.
+
+Read the final sheets, then call `export_document` with the verified revision and fresh output `harbor-edited.pdf`. Check the new file's digest, page count, `inspect_elements` results and `extract` text against the plan, including content that should be preserved.
 
 ## Partial success and failure
 
