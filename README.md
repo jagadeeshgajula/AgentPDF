@@ -374,7 +374,7 @@ Keep the wording, AgentPDF version, model, and comparison criteria fixed; use se
 
 ## Verification status
 
-The feature build passed clean Linux wheel checks. Native Windows discovery found 216 eligible installed faces on one test machine (the available catalog varies). An installed Windows MCP working-copy run performed six verified edits, kept the input file byte-for-byte unchanged, and rendered the untouched page identically. macOS feature verification is tracked separately from the earlier install check.
+The feature build passed clean Linux wheel checks. Native Windows discovery found 216 eligible installed faces on one test machine (the available catalog varies). An installed Windows MCP working-copy run performed six verified edits, kept the input file byte-for-byte unchanged, and rendered the untouched page identically. The [feature candidate](https://github.com/jagadeeshgajula/AgentPDF/actions/runs/50901907893) also passed the installed suite and working-copy demo on Ubuntu, Windows and macOS Intel. The Apple Silicon feature run did not acquire a runner; baseline Apple Silicon results below do not cover these additions.
 
 ### Earlier baseline checks
 
