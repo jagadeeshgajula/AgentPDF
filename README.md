@@ -1,10 +1,34 @@
 # AgentPDF
 
-**Open source under the [MIT License](LICENSE).** Free for anyone to use, including commercially.
+![AgentPDF: from a plain-language request to an editable draft and a checked PDF](docs/agentpdf-banner.svg)
 
-AgentPDF is an offline-first Python 3.12 toolkit for local PDF work. A coding agent connects over MCP stdio. A JSON CLI uses the same validation, workspace policy and PDF functions. The package needs no model, hosted account, Adobe installation or Devin runtime. Your choice of MCP client determines whether prompts and results stay local.
+**Create, preview, and edit PDFs with a coding agent or from the command line.**
 
-For a first agent session, [make a four-page field notebook](#try-the-four-page-field-notebook) from a short description. The example starts with an empty workspace and uses only synthetic text.
+[![MIT license](https://img.shields.io/badge/License-MIT-1f6f55)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-235789)](#install-from-source)
+[![MCP over stdio](https://img.shields.io/badge/MCP-stdio-42526b)](#local-mcp-client)
+[![Local workspace](https://img.shields.io/badge/Workspace-local-42526b)](#limits-reproducibility-and-evidence)
+
+**[Install](#install-from-source) · [Connect an agent](#local-mcp-client) · [Try the live preview](#start-from-an-idea-and-watch-the-draft) · [Copy a sample prompt](#prompt-only-smoke-examples) · [See what passed](#verification-status)**
+
+## What you can do
+
+| | Capability | Where to start |
+| :-- | :-- | :-- |
+| ✍️ | **Create and edit a draft.** Set page sizes, margins, text styles, images, and shapes. | [Editable document API](#editable-document-api) |
+| 👁️ | **See changes in the browser.** Follow the active page or compare it with the previous revision. | [Live preview](#start-from-an-idea-and-watch-the-draft) |
+| 📑 | **Work with existing files.** Inspect, extract text, merge, split, and reorder pages into a new output. | [File operations](#file-operations-and-json) |
+| 🌐 | **Set type in English and Telugu.** Use bundled Telugu support or embed a licensed workspace font. | [Typography](#style-editable-english-and-telugu-text) |
+| 🔎 | **Verify what changed.** Check the settings applied to the draft, then inspect the exported PDF. | [Read back the results](#reading-results-and-diagnosing-failures) |
+
+## Quick start
+
+1. **Install AgentPDF** from this repository with [Python 3.12](#install-from-source). Start with an empty local workspace.
+2. **Connect your agent** using the [MCP configuration](#local-mcp-client). Load the [agent instructions](agent.md) and [skill](src/agentpdf/SKILL.md) if your client supports them. Prefer the terminal? [Use the JSON CLI](#file-operations-and-json).
+3. **Try a real task.** Follow the [four-page notebook walkthrough](#try-the-four-page-field-notebook) to approve a plan, watch the draft update, and verify the export. Then try the [certificate, invoice, or report](#prompt-only-smoke-examples).
+
+> [!NOTE]
+> AgentPDF runs locally and does not require an API key, model, Adobe installation, or Devin account. If you connect a hosted agent, that client determines what prompts and tool results leave your machine.
 
 ## Install from source
 
@@ -314,6 +338,10 @@ Keep the wording, AgentPDF version, model, and comparison criteria fixed; use se
 Three private one-page layouts (certificate, invoice, report) each passed three consecutive prompt-only blank-draft builds in the same Devin session, after prompt adjustments where needed. The inputs were plain text; no reference PDF, screenshot, or prior page was imported. Independent checks on Windows read selectable text and compared layout to local references. Each set used supported substitute fonts, not the originals' unnamed embedded fonts. The certificate and invoice repeats rendered identically within each set; the report had small spacing differences between repeats. PDFium recovered report bullets correctly while the built-in extractor did not. These are bounded layout tests, not a guarantee for arbitrary PDFs. The synthetic native MCP control is a separate Linux run. A clean Windows install of this source passed 155 tests (one POSIX-only test skipped), plus the packaged CLI and stdio smoke test, including Telugu text readback. macOS has not been independently validated.
 
 The separate direct-agent versus AgentPDF token comparison has not been measured with equivalent verified workloads. No token-savings figure is claimed.
+
+## Contributing
+
+Bug reports and pull requests are welcome. For a PDF issue, share a **synthetic or redacted** example, the AgentPDF version and OS, steps to reproduce it, and the expected versus actual result. Keep private PDFs and workspace contents out of public issues. See [how to run the checks](#limits-reproducibility-and-evidence).
 
 ## Licensing and third-party notices
 

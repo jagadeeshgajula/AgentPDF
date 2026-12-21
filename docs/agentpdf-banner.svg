@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="260" viewBox="0 0 1120 260" role="img" aria-labelledby="title desc">
+  <title id="title">AgentPDF</title>
+  <desc id="desc">Create, preview and verify PDFs in a local workspace.</desc>
+  <rect width="1120" height="260" rx="22" fill="#132923"/>
+  <rect x="1" y="1" width="1118" height="258" rx="21" fill="none" stroke="#487568"/>
+  <path d="M34 43h38m-38 0v38M1086 217h-38m38 0v-38" fill="none" stroke="#487568" stroke-width="2"/>
+  <g font-family="system-ui, Segoe UI, sans-serif">
+    <text x="65" y="86" font-size="15" font-weight="700" letter-spacing="2.5" fill="#9ae3c0">OPEN-SOURCE PDF TOOLKIT</text>
+    <text x="62" y="158" font-size="70" font-weight="750" fill="#f5fff8">AgentPDF</text>
+    <text x="65" y="200" font-size="22" font-weight="500" fill="#bfdbce">From a prompt to a PDF you can verify.</text>
+    <g fill="#203d34" stroke="#537669" stroke-width="1.5">
+      <rect x="675" y="57" width="106" height="145" rx="15"/>
+      <rect x="816" y="57" width="106" height="145" rx="15"/>
+      <rect x="957" y="57" width="106" height="145" rx="15"/>
+    </g>
+    <g fill="none" stroke="#9ae3c0" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M711 101h34a4 4 0 0 1 4 4v25a4 4 0 0 1-4 4h-16l-11 8v-8h-7a4 4 0 0 1-4-4v-25a4 4 0 0 1 4-4Z M715 114h26m-26 8h18"/>
+      <rect x="846" y="101" width="46" height="36" rx="4"/>
+      <path d="M846 109h46m-38 7h11v13h-11m18-11h12m-12 8h12"/>
+      <path d="M997 100h17l10 10v30h-27a4 4 0 0 1-4-4v-32a4 4 0 0 1 4-4Zm17 0v10h10m-23 14 6 6 11-13"/>
+    </g>
+    <path d="M787 129h22m-7-6 7 6-7 6m126-6h22m-7-6 7 6-7 6" fill="none" stroke="#799e90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#e4f4ea" font-size="16" font-weight="650" text-anchor="middle">
+      <text x="728" y="174">Prompt</text><text x="869" y="174">Preview</text><text x="1010" y="174">Export</text>
+    </g>
+  </g>
+</svg>
