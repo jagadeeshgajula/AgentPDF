@@ -46,3 +46,23 @@ validation separately. Compare a batched AgentPDF workflow to both the
 unbatched workflow and an explicitly matched direct baseline before making
 claims about overhead. Keep approval, editable-draft delivery and readback
 requirements explicit; include any extra model calls in the total.
+
+## Second workload: user-provided certificate specification (aggregate only)
+
+The same Codex model and the same shared text specification were used for
+another fresh pair, with the source PDF kept on the local machine. Both
+outputs passed the local checks for one landscape A4 page, selectable
+reference wording, selected line widths and placements, required rules and
+borders, background color and absence of raster images. The two PDFs used
+different shades for colors that the specification described qualitatively.
+
+| Workflow | Input (including cached) | Cached input (subset) | Output | Input + output | MCP calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Direct ReportLab script | 21,309 | 12,160 | 874 | 22,183 | 0 |
+| AgentPDF MCP draft, export and readback | 472,807 | 455,118 | 2,586 | 475,393 | 54 |
+
+The aggregate was about 21.4 times higher for the MCP arm of this workload.
+The difference in uncached input was smaller: 9,149 versus 17,689. These
+are separate workloads, not repeats of the same one, and the result does
+not establish average token usage or billing. The private specification,
+reference PDF, generated PDFs and raw logs are not included.
